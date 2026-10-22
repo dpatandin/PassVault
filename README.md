@@ -17,7 +17,7 @@ tuned for a specific deployment. See [Relationship to PrivateBin](#relationship-
 | | |
 |---|---|
 | Live URL | **https://passvault.info** |
-| Upstream base | PrivateBin **2.0.6** |
+| Upstream base | PrivateBin **2.1.0** |
 | Runtime | **PHP 8.4** (FrankenPHP) |
 | Front-end template | **Bootstrap 5** |
 | Storage | Filesystem (`/app/data`, persistent volume) |
@@ -64,8 +64,10 @@ selection, compression, and the URL shortener.
 - A custom `Caddyfile` returns **404** for source/metadata paths
   (`*.md`, `composer.*`, `/vendor/*`, `/bin/*`, `/tst/*`, `/cfg/*`, …), since
   Caddy does not honor PrivateBin's `.htaccess` protections.
-- Runs a current, supported PHP (8.4) and PrivateBin **2.0.6** (latest; ships
-  **DOMPurify 3.4.12**).
+- Runs a current, supported PHP (8.4) and PrivateBin **2.1.0** (latest; ships
+  **DOMPurify 3.4.17**). 2.1.0 removed jQuery (vanilla JS front-end) and
+  sanitizes Markdown HTML of CSS `class`/`style` attributes
+  (GHSA‑w873‑3ghv‑hmh6 — blocks fake-Bootstrap-modal phishing).
 - Header/CSP hardening was validated against OWASP **ZAP** scans. The remaining
   findings are by-design and accepted: cookies without `HttpOnly` (UI-preference
   cookies the JS must read — no secrets), Unix-timestamp cache-busters
@@ -156,8 +158,8 @@ customizations on upgrade:
   blocks source/metadata paths, and applies a locked-down CSP as a *default*
   (Caddy `?Content-Security-Policy`) to every response that lacks one — static
   assets and 404s — without overriding the app's HTML CSP; `conf.php` `cspheader`
-  tightens `connect-src` to `'self'`. (DOMPurify 3.4.12 now ships from upstream
-  since 2.0.6, so it is no longer a fork override.)
+  tightens `connect-src` to `'self'`. (DOMPurify 3.4.17 now ships from upstream,
+  so it is no longer a fork override.)
 - **Deployment glue** — `bin/update-sri.py`, PHP version pin, `robots.txt`
   opt-out; `conf.php` `basepath` and `[traffic] header = CF_CONNECTING_IP`.
 - **Trimmed** — English-only i18n; `symfony/polyfill-php80` dropped (inert on
