@@ -8,7 +8,8 @@
 #   1. Sets security headers (HSTS, nosniff, X-Frame-Options, Referrer-Policy) on
 #      every response and strips X-Powered-By; adds a restrictive DEFAULT CSP to
 #      any response that lacks one (static assets, 404s) — PHP-rendered HTML keeps
-#      PrivateBin's own richer CSP.
+#      PrivateBin's own richer CSP. Also strips PrivateBin's wildcard CORS
+#      (Access-Control-* / ACAO:*) headers — this instance is same-origin only.
 #   2. Blocks direct HTTP access to source / metadata files. PrivateBin normally
 #      protects these with .htaccess, but Caddy ignores .htaccess.
 # The root and file_server/php_server handling are unchanged from the default.
@@ -48,6 +49,18 @@
 		X-Frame-Options DENY
 		Referrer-Policy no-referrer
 		-X-Powered-By
+		# Strip PrivateBin's public-API CORS headers. Upstream sets
+		# `Access-Control-Allow-Origin: *` (lib/Controller.php) so the API can be
+		# used cross-origin by third-party tools. This single-instance deployment
+		# is same-origin only (the UI on passvault.info calls passvault.info), so
+		# the wildcard is unnecessary attack surface — ZAP "Cross-Domain
+		# Misconfiguration". Removing ACAO lets the browser's same-origin policy
+		# block cross-origin reads; same-origin requests are unaffected. (The
+		# other ACA-* headers are inert without ACAO but we drop them too.)
+		-Access-Control-Allow-Origin
+		-Access-Control-Allow-Methods
+		-Access-Control-Allow-Headers
+		-Access-Control-Expose-Headers
 		# Restrictive CSP as a DEFAULT (the "?" only sets it when the response has
 		# none): covers static assets, 404s and other non-PHP responses, WITHOUT
 		# clobbering the rich CSP that PrivateBin's PHP sets on HTML pages. Includes

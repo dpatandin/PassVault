@@ -77,10 +77,13 @@ class View
         }
         // PassVault: bust caches by file mtime for non-versioned assets (e.g.
         // privatebin.js) so edits reload in browsers even when VERSION is
-        // unchanged. Falls back to VERSION if the file can't be stat'd.
+        // unchanged. The mtime is hashed into a short opaque token rather than
+        // emitted raw, so we don't disclose a Unix timestamp (ZAP "Timestamp
+        // Disclosure"); the token still changes whenever the file changes.
+        // Falls back to VERSION if the file can't be stat'd.
         $absoluteFile = PATH . $file;
         if (is_file($absoluteFile)) {
-            return '?v=' . rawurlencode((string) filemtime($absoluteFile));
+            return '?v=' . substr(hash('sha256', (string) filemtime($absoluteFile)), 0, 12);
         }
         return '?' . rawurlencode($this->_variables['VERSION']);
     }

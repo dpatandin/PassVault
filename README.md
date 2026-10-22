@@ -46,6 +46,10 @@ selection, compression, and the URL shortener.
 - **Security headers on every response** — set at the Caddy layer (not just in
   PHP) so static assets get them too: `X-Content-Type-Options: nosniff`,
   `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`; `X-Powered-By` stripped.
+- **No wildcard CORS** — PrivateBin's API sets `Access-Control-Allow-Origin: *`
+  for cross-origin tooling; this single-instance deployment is same-origin only,
+  so the Caddyfile strips the `Access-Control-*` headers (ZAP "Cross-Domain
+  Misconfiguration"). The same-origin UI is unaffected.
 - **Two-tier Content-Security-Policy:**
   - HTML pages get PrivateBin's rich policy (`default-src 'none'`,
     `script-src 'self'`, `frame-ancestors 'none'`, sandboxed) with
@@ -73,12 +77,16 @@ selection, compression, and the URL shortener.
   keeps `USE_PROFILES: {html:true}`, which makes `ALLOWED_ATTR` additive — so
   we add an explicit `FORBID_ATTR: ['class','style']` (verified against
   DOMPurify 3.4.17). See the customization list below.
+- Asset cache-busters (`?v=…`) are an **opaque hash of the file mtime**, not the
+  raw Unix timestamp, so they don't disclose deploy times (ZAP "Timestamp
+  Disclosure").
 - Header/CSP hardening was validated against OWASP **ZAP** scans. The remaining
-  findings are by-design and accepted: cookies without `HttpOnly` (UI-preference
-  cookies the JS must read — no secrets), Unix-timestamp cache-busters
-  (`?v=<mtime>`), and missing CSP/anti-clickjacking headers on the
+  findings are by-design and accepted: the `lang` cookie without `HttpOnly` (a
+  UI-preference cookie the JS must read — no secret, and already `Secure` +
+  `SameSite=Lax`), and missing CSP/anti-clickjacking headers on the
   Cloudflare-generated `http`→`https` **redirect** (a 301 has no rendered body to
-  clickjack or inject into).
+  clickjack or inject into). The `content-autofill.googleapis.com` HSTS finding
+  is Chrome's own autofill-telemetry request, not this site.
 
 ## Configuration
 
