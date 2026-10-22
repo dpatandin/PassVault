@@ -52,11 +52,23 @@ window.PrivateBin = (function () {
     /**
      * DOMpurify settings for HTML content
      *
+     * NOTE (PassVault hardening): USE_PROFILES:{html:true} makes DOMPurify's
+     * ALLOWED_ATTR *additive* to the html profile, so the upstream `ALLOWED_ATTR:
+     * ['href']` does NOT actually strip `class`/`style` from Markdown-rendered
+     * HTML (verified against DOMPurify 3.4.17). That leaves GHSA-w873-3ghv-hmh6
+     * (CWE-451: attacker applies Bootstrap `modal` classes to forge fake login
+     * popups) exploitable even on 2.1.0. FORBID_ATTR takes precedence over the
+     * profile, so we explicitly forbid `class` (the attack vector) and `style`
+     * (positioned-overlay defense-in-depth). `id` is left allowed so showdown's
+     * legitimate heading/table-header anchors keep working; the table styling
+     * PrivateBin adds post-sanitize via classList is unaffected.
+     *
      * @private
      */
     const purifyHtmlConfig = {
         ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|magnet):)/i,
         ALLOWED_ATTR: ['href'],
+        FORBID_ATTR: ['class', 'style'],
         USE_PROFILES: {
             html: true
         }
@@ -4362,7 +4374,12 @@ window.PrivateBin = (function () {
             expiration.classList.remove('hidden');
             formatter.classList.remove('hidden');
             newButton.classList.remove('hidden');
-            openDiscussionOption.classList.remove('hidden');
+            // PassVault: guard openDiscussionOption (null when discussion is
+            // disabled) — upstream 2.1.0 dropped the jQuery no-op here and left
+            // this access unguarded, crashing init on discussion-disabled instances.
+            if (openDiscussionOption) {
+                openDiscussionOption.classList.remove('hidden');
+            }
             password.classList.remove('hidden');
             sendButton.classList.remove('hidden');
 
@@ -4385,7 +4402,10 @@ window.PrivateBin = (function () {
             expiration.classList.add('hidden');
             formatter.classList.add('hidden');
             burnAfterReadingOption.classList.add('hidden');
-            openDiscussionOption.classList.add('hidden');
+            // PassVault: guard openDiscussionOption (null when discussion disabled)
+            if (openDiscussionOption) {
+                openDiscussionOption.classList.add('hidden');
+            }
             password.classList.add('hidden');
             if (attach) {
                 attach.classList.add('hidden');
@@ -4600,7 +4620,7 @@ window.PrivateBin = (function () {
             if (openDiscussion) {
                 openDiscussion.checked = openDiscussionDefault;
             }
-            if (openDiscussionDefault || !burnAfterReadingDefault) {
+            if ((openDiscussionDefault || !burnAfterReadingDefault) && openDiscussionOption) {
                 openDiscussionOption.classList.remove('buttondisabled');
             }
             if (burnAfterReadingDefault || !openDiscussionDefault) {

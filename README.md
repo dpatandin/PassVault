@@ -65,9 +65,14 @@ selection, compression, and the URL shortener.
   (`*.md`, `composer.*`, `/vendor/*`, `/bin/*`, `/tst/*`, `/cfg/*`, …), since
   Caddy does not honor PrivateBin's `.htaccess` protections.
 - Runs a current, supported PHP (8.4) and PrivateBin **2.1.0** (latest; ships
-  **DOMPurify 3.4.17**). 2.1.0 removed jQuery (vanilla JS front-end) and
-  sanitizes Markdown HTML of CSS `class`/`style` attributes
-  (GHSA‑w873‑3ghv‑hmh6 — blocks fake-Bootstrap-modal phishing).
+  **DOMPurify 3.4.17**). 2.1.0 removed jQuery (vanilla JS front-end).
+- **Markdown `class`/`style` stripping (GHSA‑w873‑3ghv‑hmh6).** This fork
+  forbids `class` and `style` on Markdown-rendered HTML so an attacker can't
+  apply Bootstrap `modal` classes to forge fake login popups. Note: upstream
+  2.1.0's own fix (`ALLOWED_ATTR: ['href']`) is a **no-op** because the config
+  keeps `USE_PROFILES: {html:true}`, which makes `ALLOWED_ATTR` additive — so
+  we add an explicit `FORBID_ATTR: ['class','style']` (verified against
+  DOMPurify 3.4.17). See the customization list below.
 - Header/CSP hardening was validated against OWASP **ZAP** scans. The remaining
   findings are by-design and accepted: cookies without `HttpOnly` (UI-preference
   cookies the JS must read — no secrets), Unix-timestamp cache-busters
@@ -151,6 +156,16 @@ customizations on upgrade:
   `Model.getFormatDefault()` instead of hardcoding `'plaintext'`, so
   `defaultformatter` (set to **`markdown`**) is honored on load and on "New".
   Upstream bug — worth removing this patch once fixed upstream.
+- **openDiscussionOption null-guard** (`js/privatebin.js`) — PrivateBin 2.1.0's
+  jQuery→vanilla rewrite left `openDiscussionOption.classList` unguarded in
+  `TopNav.showCreateButtons`/`hideCreateButtons`/`resetInput`; with
+  `discussion = false` that element isn't rendered, so `getElementById` returns
+  `null` and **init crashes (app stuck on "Loading…")**. We guard the three
+  sites (matching upstream's own `if (openDiscussionOption)` pattern elsewhere).
+- **Markdown `class`/`style` hardening** — `FORBID_ATTR: ['class','style']` added
+  to `purifyHtmlConfig` in `js/privatebin.js` (the real fix for
+  GHSA‑w873‑3ghv‑hmh6; see Security above). `id` is intentionally left allowed
+  so showdown's heading/table-header anchors keep working.
 - **Asset cache-busting** — `lib/View.php` appends the file mtime to
   non-versioned assets so edits reload reliably.
 - **Security hardening** — `/Caddyfile` sets security headers on all responses
