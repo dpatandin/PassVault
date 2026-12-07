@@ -12,7 +12,10 @@ use PrivateBin\I18n;
 		<title><?php echo I18n::_($NAME); ?></title>
 		<link type="text/css" rel="stylesheet" href="css/bootstrap5/bootstrap<?php echo I18n::isRtl() ? '.rtl' : ''; ?>-5.3.8.css" />
 		<link type="text/css" rel="stylesheet" href="css/bootstrap5/privatebin.css?<?php echo rawurlencode($VERSION); ?>" />
-		<link type="text/css" rel="stylesheet" href="css/bootstrap5/passvault.css?<?php echo rawurlencode($VERSION); ?>" />
+		<?php /* PassVault: bust passvault.css by hashed mtime (not VERSION), so edits
+		between releases reload for returning visitors and at the Cloudflare edge;
+		the mtime is hashed so no raw timestamp is disclosed. */ ?>
+		<link type="text/css" rel="stylesheet" href="css/bootstrap5/passvault.css?v=<?php echo is_file(PATH . 'css/bootstrap5/passvault.css') ? substr(hash('sha256', (string) filemtime(PATH . 'css/bootstrap5/passvault.css')), 0, 12) : rawurlencode($VERSION); ?>" />
 <?php
 if ($SYNTAXHIGHLIGHTING) :
 ?>

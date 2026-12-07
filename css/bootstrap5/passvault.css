@@ -77,3 +77,11 @@ textarea.form-control:focus {
 footer { margin-top: 1.25rem; }
 #aboutbox { font-size: .8rem; opacity: .65; }
 .checkbox label { font-size: .85rem; }
+
+/* Markdown viewer: break long unbroken strings (URLs, tokens, hashes) so a
+ * paste wraps instead of overflowing as one horizontal line. Only affects
+ * wrapping content (paragraphs, list items, table cells); fenced code blocks
+ * keep their horizontal scroll, since white-space:pre ignores overflow-wrap.
+ * Note: this does not change Markdown's single-newline collapse — a hard line
+ * break still needs a blank line or two trailing spaces. */
+#plaintext { overflow-wrap: anywhere; }

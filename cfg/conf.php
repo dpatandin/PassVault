@@ -35,7 +35,11 @@ burnafterreadingselected = true
 
 ; which display mode to preselect by default, defaults to "plaintext"
 ; make sure the value exists in [formatter_options]
-defaultformatter = "markdown"
+; PassVault: default to plaintext so pastes display verbatim — exact line
+; breaks preserved and long lines wrapped (white-space:pre-wrap). Markdown
+; reflows text (collapses single newlines) which surprised users; it remains
+; selectable per-paste. Markdown viewer also wraps long strings via passvault.css.
+defaultformatter = "plaintext"
 
 ; (optional) set a syntax highlighting theme, as found in css/prettify/
 ; syntaxhighlightingtheme = "sons-of-obsidian"
